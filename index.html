@@ -1,0 +1,2084 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All-in-One 자산 관리 대시보드 V2.2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #F8F9FA;
+            --text-color: #212529;
+            --card-bg-color: #FFFFFF;
+            --border-color: #E5E7EB;
+            --muted-text-color: #6B7280;
+            --header-text-color: #1F2937;
+            --tab-active-bg: #eef2ff;
+        }
+
+        html[data-theme='dark'] {
+            --bg-color: #111827;
+            --text-color: #F9FAFB;
+            --card-bg-color: #1F2937;
+            --border-color: #374151;
+            --muted-text-color: #9CA3AF;
+            --header-text-color: #FFFFFF;
+            --tab-active-bg: #312e81;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .card {
+            background-color: var(--card-bg-color);
+            transition: background-color 0.3s;
+        }
+
+        .tab-btn.active {
+            background-color: var(--tab-active-bg);
+        }
+
+        .summary-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            margin: auto;
+            height: 400px;
+            max-height: 500px;
+        }
+
+        .small-chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: auto;
+            height: 380px;
+        }
+
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .tab-btn {
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            border-color: #4338ca;
+            color: #4338ca;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .input {
+            border: 1px solid var(--border-color);
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.5rem;
+            transition: box-shadow 0.15s ease-in-out;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+
+        .input:focus {
+            outline: none;
+            border-color: #4F46E5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
+
+        .th {
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--muted-text-color);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #4F46E5;
+        }
+
+        .toggle-checkbox:checked+.toggle-label {
+            background-color: #4F46E5;
+        }
+
+        /* Mobile Table Styles */
+        @media (max-width: 768px) {
+            .mobile-table thead {
+                display: none;
+            }
+
+            .mobile-table tr {
+                display: block;
+                margin-bottom: 1rem;
+                border: 1px solid var(--border-color);
+                border-radius: 0.5rem;
+                padding: 0.5rem;
+            }
+
+            .mobile-table td {
+                display: flex;
+                justify-content: space-between;
+                padding: 0.75rem 0.5rem;
+                text-align: right;
+                border-bottom: 1px solid var(--border-color);
+            }
+
+            .mobile-table td:last-child {
+                border-bottom: none;
+            }
+
+            .mobile-table td::before {
+                content: attr(data-label);
+                font-weight: 600;
+                text-align: left;
+                margin-right: 1rem;
+                color: var(--text-color);
+            }
+
+            /* --- 예산 탭 모바일 최적화 --- */
+
+            /* 예산 탭의 카드 좌우 여백을 줄여서 더 넓게 표시 */
+            #budget .p-6 {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+
+            /* 큰 제목(💰 수입, 💼 투자, 💸 지출) 폰트 크기 키우기 */
+            #budget-summary h3 {
+                font-size: 1.125rem;
+                /* 18px */
+                line-height: 1.75rem;
+            }
+
+            /* 상태 메시지('~남음' 등) 폰트 키워서 잘 보이게 */
+            #budget-summary p.text-sm {
+                font-size: 0.95rem;
+                /* 15px */
+            }
+
+            /* 지출 그룹 안의 세부 항목(🔴 필요 등) 제목 폰트 키우기 */
+            #budget-summary .font-semibold.text-sm {
+                font-size: 1rem;
+                /* 16px */
+            }
+
+            /* 지출 총계와 세부 항목 간의 간격 조정 */
+            #budget-summary div[style*="rgba"] .border-t {
+                margin-top: 1.25rem;
+                padding-top: 1.25rem;
+            }
+        }
+    </style>
+</head>
+
+<body class="antialiased">
+    <div id="app" class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold" style="color: var(--header-text-color);">나의 자산 관리 대시보드 V2.2</h1>
+            <p style="color: var(--muted-text-color);" class="mt-2">현금 흐름부터 자산 성장까지 한눈에 관리하세요.</p>
+        </header>
+
+        <nav class="mb-8 flex flex-wrap justify-center border-b" style="border-color: var(--border-color);">
+            <button data-tab="dashboard"
+                class="tab-btn active py-4 px-6 text-lg font-semibold border-b-2 border-transparent">가계부</button>
+            <button data-tab="budget"
+                class="tab-btn py-4 px-6 text-lg font-semibold border-b-2 border-transparent">예산</button>
+            <button data-tab="investments"
+                class="tab-btn py-4 px-6 text-lg font-semibold border-b-2 border-transparent">투자</button>
+            <button data-tab="trends"
+                class="tab-btn py-4 px-6 text-lg font-semibold border-b-2 border-transparent">추이</button>
+            <button data-tab="assets"
+                class="tab-btn py-4 px-6 text-lg font-semibold border-b-2 border-transparent">총자산</button>
+            <button data-tab="settings"
+                class="tab-btn py-4 px-6 text-lg font-semibold border-b-2 border-transparent">설정</button>
+        </nav>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <section id="filters"
+                class="mb-8 card p-4 rounded-xl shadow-sm flex flex-col sm:flex-row justify-center items-center gap-4">
+                <h2 class="text-lg font-semibold">조회 기간</h2>
+                <select id="year-filter"
+                    class="p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 input"></select>
+                <select id="month-filter"
+                    class="p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 input"></select>
+            </section>
+            <main>
+                <section id="summary" class="grid grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+                    <div class="card p-6 rounded-xl shadow-lg text-center summary-card">
+                        <h2 class="text-lg font-semibold" style="color: var(--muted-text-color);">총 수입</h2>
+                        <p id="total-income" class="text-2xl font-bold text-teal-600 mt-2">A$0</p>
+                    </div>
+                    <div class="card p-6 rounded-xl shadow-lg text-center summary-card">
+                        <h2 class="text-lg font-semibold" style="color: var(--muted-text-color);">총 지출</h2>
+                        <p id="total-expense" class="text-2xl font-bold text-orange-700 mt-2">A$0</p>
+                    </div>
+                    <div class="card p-6 rounded-xl shadow-lg text-center summary-card">
+                        <h2 class="text-lg font-semibold" style="color: var(--muted-text-color);">총 투자액</h2>
+                        <p id="total-investment" class="text-2xl font-bold text-slate-600 mt-2">A$0</p>
+                    </div>
+                    <div class="card p-6 rounded-xl shadow-lg text-center summary-card">
+                        <h2 class="text-lg font-semibold" style="color: var(--muted-text-color);">전월 대비 잔액 변동</h2>
+                        <p id="monthly-cash-flow" class="text-2xl font-bold mt-2">A$0</p>
+                    </div>
+                    <div class="card p-6 rounded-xl shadow-lg text-center col-span-2 lg:col-span-1 summary-card">
+                        <h2 class="text-lg font-semibold" style="color: var(--muted-text-color);">월말 현금 잔액</h2>
+                        <p id="month-end-balance" class="text-2xl font-bold mt-2">A$0</p>
+                    </div>
+                </section>
+                <section class="grid grid-cols-1 lg:grid-cols-5 gap-8 mb-8">
+                    <div class="lg:col-span-2 card p-6 rounded-xl shadow-lg">
+                        <h2 class="text-xl font-bold mb-4">새 거래 추가</h2>
+                        <form id="transaction-form" class="space-y-4">
+                            <div><label for="date" class="block text-sm font-medium"
+                                    style="color: var(--muted-text-color);">날짜</label><input type="date" id="date"
+                                    name="date" required class="mt-1 block w-full input"></div>
+                            <div><label for="type" class="block text-sm font-medium"
+                                    style="color: var(--muted-text-color);">유형</label><select id="type" name="type"
+                                    class="mt-1 block w-full input">
+                                    <option value="income">수입</option>
+                                    <option value="expense">지출</option>
+                                    <option value="investment">투자</option>
+                                    <option value="carryover">이월</option>
+                                </select></div>
+                            <div id="essential-spending-wrapper" class="hidden"><label for="essential-status"
+                                    class="block text-sm font-medium" style="color: var(--muted-text-color);">필수소비
+                                    여부</label><select id="essential-status" name="essential-status"
+                                    class="mt-1 block w-full input">
+                                    <option value="필요">필요</option>
+                                    <option value="보통">보통</option>
+                                    <option value="선택">선택</option>
+                                </select></div>
+                            <div><label for="category-select" class="block text-sm font-medium"
+                                    style="color: var(--muted-text-color);">항목</label><select id="category-select"
+                                    name="category-select" class="mt-1 block w-full input"></select><input type="text"
+                                    id="category-input" name="category-input" placeholder="새 항목 입력"
+                                    class="mt-2 block w-full input hidden"></div>
+                            <div><label for="amount" class="block text-sm font-medium"
+                                    style="color: var(--muted-text-color);">금액 (A$)</label><input type="number"
+                                    id="amount" name="amount" required min="0" step="0.01" placeholder="예: 80.50"
+                                    class="mt-1 block w-full input"></div>
+                            <div class="flex items-center"><input type="checkbox" id="recurring" name="recurring"
+                                    class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"><label
+                                    for="recurring" class="ml-2 block text-sm"
+                                    style="color: var(--muted-text-color);">반복 거래 (매월)</label></div>
+                            <div><label for="notes" class="block text-sm font-medium"
+                                    style="color: var(--muted-text-color);">비고</label><input type="text" id="notes"
+                                    name="notes" placeholder="선택 사항" class="mt-1 block w-full input"></div>
+                            <button type="submit"
+                                class="w-full bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all">추가하기</button>
+                        </form>
+                    </div>
+                    <div class="lg:col-span-3 card p-6 rounded-xl shadow-lg">
+                        <div class="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
+                            <h2 class="text-xl font-bold">거래 내역</h2>
+                            <div class="flex flex-wrap gap-2">
+                                <!-- 검색 입력 필드 추가 -->
+                                <input type="text" id="search-input" placeholder="검색..."
+                                    class="p-2 border rounded-lg text-sm input">
+                                <select id="filter-type" class="p-2 border rounded-lg text-sm input">
+                                    <option value="all">모든 유형</option>
+                                    <option value="income">수입</option>
+                                    <option value="expense">지출</option>
+                                    <option value="investment">투자</option>
+                                    <option value="carryover">이월</option>
+                                </select>
+                                <select id="filter-category" class="p-2 border rounded-lg text-sm input">
+                                    <option value="all">모든 항목</option>
+                                </select>
+                                <select id="filter-essential" class="p-2 border rounded-lg text-sm input">
+                                    <option value="all">모든 소비</option>
+                                    <option value="필요">필요</option>
+                                    <option value="보통">보통</option>
+                                    <option value="선택">선택</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="overflow-auto max-h-[405px]">
+                            <table class="min-w-full divide-y mobile-table" style="border-color: var(--border-color);">
+                                <thead class="sticky top-0" style="background-color: var(--card-bg-color);">
+                                    <tr>
+                                        <th class="th">날짜</th>
+                                        <th class="th">항목</th>
+                                        <th class="th">필수소비</th>
+                                        <th class="th text-right">금액</th>
+                                        <th class="th text-center">관리</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transaction-table-body" class="divide-y"
+                                    style="border-color: var(--border-color);"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+                <section id="visual-analysis" class="mt-12">
+                    <h2 class="text-2xl font-bold text-center mb-8">월간 재정 분석 (<span id="analysis-month-title"></span>)
+                    </h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div class="card p-6 rounded-xl shadow-lg">
+                            <h3 class="text-xl font-bold text-center mb-4">항목별 지출 분석</h3>
+                            <div class="small-chart-container"><canvas id="expense-chart"></canvas></div>
+                        </div>
+                        <div class="card p-6 rounded-xl shadow-lg">
+                            <h3 class="text-xl font-bold text-center mb-4">필수소비 비율 분석</h3>
+                            <div id="ratio-analysis" class="mt-8 space-y-6 flex flex-col justify-center h-full">
+                                <div>
+                                    <div class="flex justify-between mb-1"><span class="font-semibold">필요</span><span
+                                            id="necessary-ratio-text">0%</span></div>
+                                    <div class="w-full bg-gray-200 rounded-full h-6">
+                                        <div id="necessary-ratio-bar"
+                                            class="bg-red-500 h-6 rounded-full text-center text-white text-sm leading-6"
+                                            style="width: 0%;"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1"><span class="font-semibold">보통</span><span
+                                            id="normal-ratio-text">0%</span></div>
+                                    <div class="w-full bg-gray-200 rounded-full h-6">
+                                        <div id="normal-ratio-bar"
+                                            class="bg-yellow-500 h-6 rounded-full text-center text-white text-sm leading-6"
+                                            style="width: 0%;"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1"><span class="font-semibold">선택</span><span
+                                            id="optional-ratio-text">0%</span></div>
+                                    <div class="w-full bg-gray-200 rounded-full h-6">
+                                        <div id="optional-ratio-bar"
+                                            class="bg-green-500 h-6 rounded-full text-center text-white text-sm leading-6"
+                                            style="width: 0%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- Budget Tab -->
+        <div id="budget" class="tab-content">
+            <section
+                class="mb-8 card p-4 rounded-xl shadow-sm flex flex-col sm:flex-row justify-center items-center gap-4">
+                <h2 class="text-lg font-semibold">예산 조회 월</h2>
+                <select id="budget-year-filter"
+                    class="p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 input"></select>
+                <select id="budget-month-filter"
+                    class="p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 input"></select>
+            </section>
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                <div class="lg:col-span-2 card p-6 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold mb-4">월간 예산 설정</h2>
+                    <form id="budget-form" class="space-y-4">
+                        <div>
+                            <label for="budget-category-select" class="block text-sm font-medium"
+                                style="color: var(--muted-text-color);">예산 항목</label>
+                            <select id="budget-category-select" name="budget-category-select" required
+                                class="mt-1 block w-full input">
+                                <option value="income">총 수입</option>
+                                <option value="investment">총 투자</option>
+                                <option value="expense-필요">지출 - 필요</option>
+                                <option value="expense-보통">지출 - 보통</option>
+                                <option value="expense-선택">지출 - 선택</option>
+                            </select>
+                        </div>
+                        <div><label for="budget-amount" class="block text-sm font-medium"
+                                style="color: var(--muted-text-color);">예산 금액 (A$)</label><input type="number"
+                                id="budget-amount" name="budget-amount" required min="0" step="0.01"
+                                class="mt-1 block w-full input"></div>
+                        <button type="submit"
+                            class="w-full bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-800 transition-all">예산
+                            추가/수정</button>
+                    </form>
+                </div>
+                <div class="lg:col-span-3 card p-6 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold mb-4">예산 대비 실적</h2>
+                    <div id="budget-summary" class="space-y-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Investments Tab -->
+        <div id="investments" class="tab-content">
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                <div class="lg:col-span-2 card p-6 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold mb-4">월말 투자 총액 기록</h2>
+                    <form id="investment-form" class="space-y-4">
+                        <div><label for="investment-date" class="block text-sm font-medium"
+                                style="color: var(--muted-text-color);">기준 월</label><input type="month"
+                                id="investment-date" name="investment-date" required class="mt-1 block w-full input">
+                        </div>
+                        <div><label for="investment-total" class="block text-sm font-medium"
+                                style="color: var(--muted-text-color);">총 투자 평가액 (A$)</label><input type="number"
+                                id="investment-total" name="investment-total" required min="0" step="0.01"
+                                placeholder="예: 50000" class="mt-1 block w-full input"></div>
+                        <button type="submit"
+                            class="w-full bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-800 transition-all">기록/수정하기</button>
+                    </form>
+                    <h2 class="text-xl font-bold mt-8 mb-4">투자 기록 내역</h2>
+                    <div class="overflow-auto max-h-[250px]">
+                        <table class="min-w-full divide-y" style="border-color: var(--border-color);">
+                            <thead class="sticky top-0" style="background-color: var(--card-bg-color);">
+                                <tr>
+                                    <th class="th">기준 월</th>
+                                    <th class="th text-right">총 평가액</th>
+                                    <th class="th text-center">관리</th>
+                                </tr>
+                            </thead>
+                            <tbody id="investment-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="lg:col-span-3 card p-6 rounded-xl shadow-lg">
+                    <section class="mb-8 flex flex-col sm:flex-row justify-center items-center gap-4">
+                        <h2 class="text-lg font-semibold">분석 기간</h2><input type="month" id="invest-start-date"
+                            class="p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 input"><span
+                            style="color: var(--muted-text-color);">~</span><input type="month" id="invest-end-date"
+                            class="p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 input">
+                    </section>
+                    <h2 class="text-xl font-bold mb-4">투자 성과 분석</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 text-center">
+                        <div class="bg-gray-100 dark:bg-gray-800 p-4 rounded-lg">
+                            <h3 class="text-sm font-semibold" style="color: var(--muted-text-color);">총 손익 (P&L)</h3>
+                            <p id="total-pl" class="text-xl font-bold">A$0</p>
+                        </div>
+                        <div class="bg-gray-100 dark:bg-gray-800 p-4 rounded-lg">
+                            <h3 class="text-sm font-semibold" style="color: var(--muted-text-color);">총 투자 원금</h3>
+                            <p id="total-invested-capital" class="text-xl font-bold">A$0</p>
+                        </div>
+                        <div class="bg-gray-100 dark:bg-gray-800 p-4 rounded-lg">
+                            <h3 class="text-sm font-semibold" style="color: var(--muted-text-color);">연환산 수익률 (XIRR)
+                            </h3>
+                            <p id="total-xirr" class="text-xl font-bold">0.0%</p>
+                        </div>
+                    </div>
+                    <div class="small-chart-container mb-6"><canvas id="monthly-pl-chart"></canvas></div>
+                    <div class="overflow-auto max-h-[250px]">
+                        <table class="min-w-full divide-y" style="border-color: var(--border-color);">
+                            <thead class="sticky top-0" style="background-color: var(--card-bg-color);">
+                                <tr>
+                                    <th class="th">월</th>
+                                    <th class="th text-right">순 투자액</th>
+                                    <th class="th text-right">손익(P&L)</th>
+                                    <th class="th text-right">수익률</th>
+                                </tr>
+                            </thead>
+                            <tbody id="investment-performance-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trends Tab -->
+        <div id="trends" class="tab-content">
+            <section
+                class="mb-8 card p-4 rounded-xl shadow-sm flex flex-col sm:flex-row justify-center items-center gap-4">
+                <h2 class="text-lg font-semibold">분석 기간 설정</h2><input type="month" id="trend-start-date"
+                    class="p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 input"><span
+                    style="color: var(--muted-text-color);">~</span><input type="month" id="trend-end-date"
+                    class="p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 input">
+            </section>
+            <div class="space-y-12">
+                <div class="card p-6 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-bold text-center mb-4">기간 내 수입/지출/투자 흐름</h3>
+                    <div class="chart-container"><canvas id="period-flow-chart"></canvas></div>
+                </div>
+                <div class="card p-6 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-bold text-center mb-4">기간 내 월별 현금 변동</h3>
+                    <div class="chart-container"><canvas id="period-savings-chart"></canvas></div>
+                </div>
+                <div class="card p-6 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-bold text-center mb-4">기간 내 순자산 성장</h3>
+                    <div class="chart-container"><canvas id="period-networth-chart"></canvas></div>
+                </div>
+                <div class="card p-6 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-bold text-center mb-4">월별 예산 대비 절약액</h3>
+                    <div class="chart-container"><canvas id="period-budget-savings-chart"></canvas></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="card p-6 rounded-xl shadow-lg">
+                        <h3 class="text-xl font-bold text-center mb-4">기간 내 지출 카테고리 TOP 5</h3>
+                        <div class="small-chart-container"><canvas id="period-expense-category-chart"></canvas></div>
+                    </div>
+                    <div class="card p-6 rounded-xl shadow-lg">
+                        <h3 class="text-xl font-bold text-center mb-4">기간 내 수입 대비 비율</h3>
+                        <div class="small-chart-container"><canvas id="period-ratio-chart"></canvas></div>
+                    </div>
+                </div>
+                <div class="card p-6 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-bold text-center mb-4">기간 내 선택적 소비 비율(%) 추이</h3>
+                    <div class="chart-container"><canvas id="period-optional-spending-chart"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assets Tab -->
+        <div id="assets" class="tab-content">
+            <section id="goal-tracker-display" class="mb-8 card p-6 rounded-xl shadow-lg"></section>
+            <section
+                class="mb-8 card p-4 rounded-xl shadow-sm flex flex-col sm:flex-row justify-center items-center gap-4">
+                <h2 class="text-lg font-semibold">분석 기간 설정</h2><input type="month" id="asset-start-date"
+                    class="p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 input"><span
+                    style="color: var(--muted-text-color);">~</span><input type="month" id="asset-end-date"
+                    class="p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 input">
+            </section>
+            <div class="card p-6 rounded-xl shadow-lg">
+                <h2 class="text-xl font-bold text-center mb-4">총자산 성장 및 구성 추이</h2>
+                <div class="chart-container"><canvas id="total-assets-composition-chart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="settings" class="tab-content">
+            <div class="card p-8 rounded-xl shadow-lg max-w-2xl mx-auto space-y-8">
+                <div>
+                    <h2 class="text-2xl font-bold mb-6 text-center">앱 설정</h2>
+                    <div class="flex items-center justify-between">
+                        <label for="dark-mode-toggle" class="text-lg font-medium">다크 모드</label>
+                        <div
+                            class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                            <input type="checkbox" name="dark-mode-toggle" id="dark-mode-toggle"
+                                class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer" />
+                            <label for="dark-mode-toggle"
+                                class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                        </div>
+                    </div>
+                </div>
+                <div id="goal-tracker-settings">
+                    <h2 class="text-2xl font-bold mb-6 text-center">재정 목표 설정</h2>
+                    <form id="goal-form" class="space-y-4">
+                        <div><label for="goal-amount" class="block text-sm font-medium"
+                                style="color: var(--muted-text-color);">목표 순자산 (A$)</label><input type="number"
+                                id="goal-amount" name="goal-amount" class="mt-1 block w-full input"
+                                placeholder="1300000"></div>
+                        <div><label for="goal-date" class="block text-sm font-medium"
+                                style="color: var(--muted-text-color);">목표 달성일</label><input type="date" id="goal-date"
+                                name="goal-date" class="mt-1 block w-full input"></div>
+                        <div><label for="goal-return-rate" class="block text-sm font-medium"
+                                style="color: var(--muted-text-color);">예상 연 수익률 (%)</label><input type="number"
+                                id="goal-return-rate" name="goal-return-rate" class="mt-1 block w-full input"
+                                placeholder="8" step="0.1"></div>
+                        <button type="submit"
+                            class="w-full bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700 transition-all">목표
+                            저장</button>
+                    </form>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-bold mb-6 text-center">데이터 관리</h2>
+                    <div class="space-y-4"><button id="export-data-btn"
+                            class="w-full flex items-center justify-center gap-3 bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition-all"><i
+                                class="fas fa-download"></i> 데이터 내보내기 (JSON)</button>
+                        <button id="sync-to-cloud-btn"
+                            class="w-full flex items-center justify-center gap-3 bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700 transition-all disabled:bg-gray-400">
+                            <i id="sync-icon" class="fas fa-cloud-upload-alt"></i> <span id="sync-text">클라우드 동기화</span>
+                        </button>
+                        <button id="sync-from-cloud-btn"
+                            class="w-full flex items-center justify-center gap-3 bg-purple-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-purple-700 transition-all">
+                            <i class="fas fa-cloud-download-alt"></i> 클라우드에서 가져오기
+                        </button>
+                        <div><label for="import-data-input"
+                                class="w-full flex items-center justify-center gap-3 bg-teal-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-teal-700 transition-all cursor-pointer"><i
+                                    class="fas fa-upload"></i> 데이터 가져오기 (JSON)</label><input type="file"
+                                id="import-data-input" class="hidden" accept=".json"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="edit-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal-backdrop">
+        <div class="card rounded-lg shadow-xl w-11/12 md:w-1/2 lg:w-1/3 p-6">
+            <h2 class="text-2xl font-bold mb-4">거래 수정</h2>
+            <form id="edit-form" class="space-y-4">
+                <input type="hidden" id="edit-id">
+                <div><label for="edit-date" class="block text-sm">날짜</label><input type="date" id="edit-date" required
+                        class="mt-1 block w-full input"></div>
+                <div><label for="edit-type" class="block text-sm">유형</label><select id="edit-type"
+                        class="mt-1 block w-full input">
+                        <option value="income">수입</option>
+                        <option value="expense">지출</option>
+                        <option value="investment">투자</option>
+                        <option value="carryover">이월</option>
+                    </select></div>
+                <div id="edit-essential-spending-wrapper" class="hidden"><label for="edit-essential-status"
+                        class="block text-sm font-medium">필수소비 여부</label><select id="edit-essential-status"
+                        name="edit-essential-status" class="mt-1 block w-full input">
+                        <option value="필요">필요</option>
+                        <option value="보통">보통</option>
+                        <option value="선택">선택</option>
+                    </select></div>
+                <div><label for="edit-category-select" class="block text-sm">항목</label><select id="edit-category-select"
+                        name="edit-category-select" class="mt-1 block w-full input"></select><input type="text"
+                        id="edit-category-input" name="edit-category-input" placeholder="새 항목 입력"
+                        class="mt-2 block w-full input hidden"></div>
+                <div><label for="edit-amount" class="block text-sm">금액 (A$)</label><input type="number" id="edit-amount"
+                        required min="0" step="0.01" class="mt-1 block w-full input"></div>
+                <div class="flex items-center"><input type="checkbox" id="edit-recurring" name="edit-recurring"
+                        class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"><label
+                        for="edit-recurring" class="ml-2 block text-sm">반복 거래 (매월)</label></div>
+                <div><label for="edit-notes" class="block text-sm">비고</label><input type="text" id="edit-notes"
+                        class="mt-1 block w-full input"></div>
+                <div class="flex justify-end gap-4 pt-4"><button type="button" id="cancel-edit"
+                        class="bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-400">취소</button><button
+                        type="submit"
+                        class="bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-800">저장</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal-backdrop">
+        <div class="card rounded-lg shadow-xl w-11/12 sm:w-1/3 p-6">
+            <h2 class="text-xl font-bold mb-4" id="confirm-title">확인</h2>
+            <p id="confirm-message" style="color: var(--muted-text-color);" class="mb-6">계속하시겠습니까?</p>
+            <div class="flex justify-end gap-4"><button id="confirm-cancel"
+                    class="bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-400">취소</button><button
+                    id="confirm-ok"
+                    class="bg-red-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-red-700">확인</button></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const STORAGE_KEY = 'asset_dashboard_data_v2.1';
+            Chart.register(ChartDataLabels);
+            Chart.defaults.color = '#6B7280';
+
+            const confirmModal = {
+                el: document.getElementById('confirm-modal'),
+                title: document.getElementById('confirm-title'),
+                message: document.getElementById('confirm-message'),
+                okBtn: document.getElementById('confirm-ok'),
+                cancelBtn: document.getElementById('confirm-cancel'),
+                resolve: null,
+                show(message, title = '확인') {
+                    this.title.textContent = title;
+                    this.message.textContent = message;
+                    this.el.style.display = 'flex';
+                    return new Promise((resolve) => { this.resolve = resolve; });
+                },
+                hide(result) {
+                    this.el.style.display = 'none';
+                    if (this.resolve) { this.resolve(result); this.resolve = null; }
+                },
+                init() {
+                    this.okBtn.addEventListener('click', () => this.hide(true));
+                    this.cancelBtn.addEventListener('click', () => this.hide(false));
+                }
+            };
+            confirmModal.init();
+
+            const AppUtils = {
+                formatCurrency: (amount, precision = 2) => `A$${amount.toLocaleString('en-AU', { minimumFractionDigits: precision, maximumFractionDigits: precision })}`,
+                formatMonthStr: (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`,
+                getCurrentFinancialYear: () => {
+                    const today = new Date();
+                    const currentMonth = today.getMonth();
+                    const currentYear = today.getFullYear();
+                    const startYear = currentMonth >= 6 ? currentYear : currentYear - 1;
+                    return { start: `${startYear}-07`, end: `${startYear + 1}-06` };
+                }
+            };
+
+            class AppState {
+                constructor() {
+                    const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+                    this.transactions = savedData.transactions || [];
+                    this.investmentResults = savedData.investmentResults || [];
+                    this.budgets = savedData.budgets || {};
+                    this.recurringTransactions = savedData.recurringTransactions || [];
+                    this.goal = savedData.goal || {};
+                    this.settings = savedData.settings || { theme: 'light' };
+                    this.currentYear = new Date().getFullYear();
+                    this.currentMonth = new Date().getMonth() + 1;
+                    this.activeTab = 'dashboard';
+                    this.lastUsedDate = new Date().toISOString().split('T')[0];
+                    const fy = AppUtils.getCurrentFinancialYear();
+                    this.trendStartDate = fy.start; this.trendEndDate = fy.end;
+                    this.assetStartDate = fy.start; this.assetEndDate = fy.end;
+                    this.investStartDate = fy.start; this.investEndDate = fy.end;
+                    this.filters = { type: 'all', category: 'all', essential: 'all', search: '' };
+                }
+                save() {
+                    const dataToSave = {
+                        transactions: this.transactions,
+                        investmentResults: this.investmentResults,
+                        budgets: this.budgets,
+                        recurringTransactions: this.recurringTransactions,
+                        goal: this.goal,
+                        settings: this.settings
+                    };
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+
+                    if (window.app && window.app.cloudSync) {
+                        setTimeout(() => {
+                            window.app.syncToCloud();
+                        }, 100);
+                    }
+                }
+            }
+
+            class UIManager {
+                constructor() {
+                    this.elements = {
+                        tabs: document.querySelectorAll('.tab-btn'), tabContents: document.querySelectorAll('.tab-content'),
+                        yearFilter: document.getElementById('year-filter'), monthFilter: document.getElementById('month-filter'),
+                        analysisMonthTitle: document.getElementById('analysis-month-title'),
+                        trendStartDate: document.getElementById('trend-start-date'), trendEndDate: document.getElementById('trend-end-date'),
+                        assetStartDate: document.getElementById('asset-start-date'), assetEndDate: document.getElementById('asset-end-date'),
+                        investStartDate: document.getElementById('invest-start-date'), investEndDate: document.getElementById('invest-end-date'),
+                        transactionForm: document.getElementById('transaction-form'), transactionTableBody: document.getElementById('transaction-table-body'),
+                        investmentForm: document.getElementById('investment-form'), investmentTableBody: document.getElementById('investment-table-body'),
+                        investmentPerformanceTableBody: document.getElementById('investment-performance-table-body'),
+                        exportBtn: document.getElementById('export-data-btn'), importInput: document.getElementById('import-data-input'),
+                        filters: { type: document.getElementById('filter-type'), category: document.getElementById('filter-category'), essential: document.getElementById('filter-essential') },
+                        summary: {
+                            totalIncome: document.getElementById('total-income'), totalExpense: document.getElementById('total-expense'),
+                            totalInvestment: document.getElementById('total-investment'), monthlyCashFlow: document.getElementById('monthly-cash-flow'),
+                            monthEndBalance: document.getElementById('month-end-balance'), totalPL: document.getElementById('total-pl'),
+                            totalInvestedCapital: document.getElementById('total-invested-capital'), totalXIRR: document.getElementById('total-xirr'),
+                        },
+                        ratios: {
+                            necessaryBar: document.getElementById('necessary-ratio-bar'), necessaryText: document.getElementById('necessary-ratio-text'),
+                            normalBar: document.getElementById('normal-ratio-bar'), normalText: document.getElementById('normal-ratio-text'),
+                            optionalBar: document.getElementById('optional-ratio-bar'), optionalText: document.getElementById('optional-ratio-text'),
+                        },
+                        editModal: {
+                            modal: document.getElementById('edit-modal'), form: document.getElementById('edit-form'), cancelBtn: document.getElementById('cancel-edit'),
+                            essentialWrapper: document.getElementById('edit-essential-spending-wrapper'), categorySelect: document.getElementById('edit-category-select'),
+                            categoryInput: document.getElementById('edit-category-input'), typeSelect: document.getElementById('edit-type'),
+                        },
+                        budget: {
+                            yearFilter: document.getElementById('budget-year-filter'), monthFilter: document.getElementById('budget-month-filter'),
+                            form: document.getElementById('budget-form'), categorySelect: document.getElementById('budget-category-select'),
+                            amountInput: document.getElementById('budget-amount'), summary: document.getElementById('budget-summary')
+                        },
+                        settings: {
+                            darkModeToggle: document.getElementById('dark-mode-toggle'), goalForm: document.getElementById('goal-form'),
+                            goalAmount: document.getElementById('goal-amount'), goalDate: document.getElementById('goal-date'),
+                            goalReturnRate: document.getElementById('goal-return-rate')
+                        },
+                        goalTrackerDisplay: document.getElementById('goal-tracker-display')
+                    };
+                    this.charts = {};
+                    this.colors = {
+                        income: '#0d9488', expense: '#c2410c', investment: '#475569', savings: '#527853',
+                        assetCash: 'rgba(67, 56, 202, 0.1)', assetInvestment: '#4338ca',
+                        pie: ['#4E79A7', '#F28E2B', '#E15759', '#76B7B2', '#59A14F', '#EDC949', '#AF7AA1', '#FF9DA7', '#9C755F']
+                    };
+                }
+
+                init(app) {
+                    this.app = app; // Store app instance
+                    this.applyTheme(this.app.state.settings.theme);
+                    this.setupTabs();
+                    this.setupFilters(this.app.state);
+                    this.bindEventListeners();
+                    document.getElementById('date').value = this.app.state.lastUsedDate;
+                    const today = new Date();
+                    document.getElementById('investment-date').value = AppUtils.formatMonthStr(today);
+                    this.elements.trendStartDate.value = this.app.state.trendStartDate; this.elements.trendEndDate.value = this.app.state.trendEndDate;
+                    this.elements.assetStartDate.value = this.app.state.assetStartDate; this.elements.assetEndDate.value = this.app.state.assetEndDate;
+                    this.elements.investStartDate.value = this.app.state.investStartDate; this.elements.investEndDate.value = this.app.state.investEndDate;
+                    this.elements.settings.goalAmount.value = this.app.state.goal.amount || '';
+                    this.elements.settings.goalDate.value = this.app.state.goal.date || '';
+                    this.elements.settings.goalReturnRate.value = this.app.state.goal.returnRate || '8';
+                    const formType = this.elements.transactionForm.querySelector('#type').value;
+                    this.updateCategoryDropdown(this.app.state.transactions, formType, this.elements.transactionForm.querySelector('#category-select'), this.elements.transactionForm.querySelector('#category-input'));
+                }
+
+                applyTheme(theme) {
+                    document.documentElement.setAttribute('data-theme', theme);
+                    this.elements.settings.darkModeToggle.checked = theme === 'dark';
+                    Chart.defaults.color = theme === 'dark' ? '#9CA3AF' : '#6B7280';
+                }
+
+                setupTabs() {
+                    this.elements.tabs.forEach(tab => {
+                        tab.addEventListener('click', () => {
+                            this.app.state.activeTab = tab.dataset.tab;
+                            this.updateActiveTab();
+                            this.app.update();
+                        });
+                    });
+                }
+
+                updateActiveTab() {
+                    this.elements.tabs.forEach(tab => tab.classList.toggle('active', tab.dataset.tab === this.app.state.activeTab));
+                    this.elements.tabContents.forEach(content => content.classList.toggle('active', content.id === this.app.state.activeTab));
+                }
+
+                setupFilters(state) {
+                    const currentYear = new Date().getFullYear();
+                    const filters = [this.elements.yearFilter, this.elements.budget.yearFilter];
+                    const monthFilters = [this.elements.monthFilter, this.elements.budget.monthFilter];
+
+                    filters.forEach(filter => {
+                        filter.innerHTML = '';
+                        for (let i = currentYear - 5; i <= currentYear + 5; i++) filter.add(new Option(i + '년', i));
+                        filter.value = state.currentYear;
+                    });
+                    monthFilters.forEach(filter => {
+                        filter.innerHTML = '';
+                        for (let i = 1; i <= 12; i++) filter.add(new Option(i + '월', i));
+                        filter.value = state.currentMonth;
+                    });
+                }
+
+                bindEventListeners() {
+                    const app = this.app;
+                    this.elements.yearFilter.addEventListener('change', (e) => { app.state.currentYear = Number(e.target.value); app.update(); });
+                    this.elements.monthFilter.addEventListener('change', (e) => { app.state.currentMonth = Number(e.target.value); app.update(); });
+                    this.elements.trendStartDate.addEventListener('change', (e) => { app.state.trendStartDate = e.target.value; app.update(); });
+                    this.elements.trendEndDate.addEventListener('change', (e) => { app.state.trendEndDate = e.target.value; app.update(); });
+                    this.elements.assetStartDate.addEventListener('change', (e) => { app.state.assetStartDate = e.target.value; app.update(); });
+                    this.elements.assetEndDate.addEventListener('change', (e) => { app.state.assetEndDate = e.target.value; app.update(); });
+                    this.elements.investStartDate.addEventListener('change', (e) => { app.state.investStartDate = e.target.value; app.update(); });
+                    this.elements.investEndDate.addEventListener('change', (e) => { app.state.investEndDate = e.target.value; app.update(); });
+
+                    const form = this.elements.transactionForm;
+                    const formTypeDropdown = form.querySelector('#type');
+                    const formCategorySelect = form.querySelector('#category-select');
+                    const formCategoryInput = form.querySelector('#category-input');
+
+                    formTypeDropdown.addEventListener('change', () => {
+                        document.getElementById('essential-spending-wrapper').classList.toggle('hidden', formTypeDropdown.value !== 'expense');
+                        this.updateCategoryDropdown(app.state.transactions, formTypeDropdown.value, formCategorySelect, formCategoryInput);
+                    });
+                    formCategorySelect.addEventListener('change', () => {
+                        formCategoryInput.classList.toggle('hidden', formCategorySelect.value !== 'direct-input');
+                    });
+
+                    const editFormTypeDropdown = this.elements.editModal.typeSelect;
+                    editFormTypeDropdown.addEventListener('change', () => {
+                        this.elements.editModal.essentialWrapper.classList.toggle('hidden', editFormTypeDropdown.value !== 'expense');
+                        this.updateCategoryDropdown(app.state.transactions, editFormTypeDropdown.value, this.elements.editModal.categorySelect, this.elements.editModal.categoryInput);
+                    });
+                    this.elements.editModal.categorySelect.addEventListener('change', () => {
+                        this.elements.editModal.categoryInput.classList.toggle('hidden', this.elements.editModal.categorySelect.value !== 'direct-input');
+                    });
+
+                    this.elements.filters.type.addEventListener('change', (e) => { app.state.filters.type = e.target.value; app.update(); });
+                    this.elements.filters.category.addEventListener('change', (e) => { app.state.filters.category = e.target.value; app.update(); });
+                    this.elements.filters.essential.addEventListener('change', (e) => { app.state.filters.essential = e.target.value; app.update(); });
+                    // 검색 기능 추가
+                    const searchInput = document.getElementById('search-input');
+                    if (searchInput) {
+                        searchInput.addEventListener('input', (e) => {
+                            app.state.filters.search = e.target.value.toLowerCase();
+                            app.update();
+                        });
+                    }
+
+                    this.elements.transactionForm.addEventListener('submit', (e) => app.addTransaction(e));
+                    this.elements.transactionTableBody.addEventListener('click', (e) => app.handleTransactionClick(e));
+                    this.elements.editModal.form.addEventListener('submit', (e) => app.saveEditedTransaction(e));
+                    this.elements.editModal.cancelBtn.addEventListener('click', () => this.toggleModal(false));
+                    this.elements.investmentForm.addEventListener('submit', (e) => app.addInvestmentResult(e));
+                    this.elements.investmentTableBody.addEventListener('click', (e) => app.handleInvestmentClick(e));
+                    this.elements.exportBtn.addEventListener('click', () => app.exportData());
+                    this.elements.importInput.addEventListener('change', (e) => app.importData(e));
+                    // 클라우드 동기화 버튼 이벤트
+                    const syncToCloudBtn = document.getElementById('sync-to-cloud-btn');
+                    if (syncToCloudBtn) {
+                        syncToCloudBtn.addEventListener('click', async () => {
+                            const confirmed = await confirmModal.show('현재 데이터를 클라우드에 저장하시겠습니까?', '클라우드 동기화');
+                            if (confirmed) {
+                                await app.syncToCloud();
+                            }
+                        });
+                    }
+
+                    const syncFromCloudBtn = document.getElementById('sync-from-cloud-btn');
+                    if (syncFromCloudBtn) {
+                        syncFromCloudBtn.addEventListener('click', async () => {
+                            const cloudTransactions = await app.cloudSync.loadFromCloud();
+                            if (cloudTransactions && cloudTransactions.length > 0) {
+                                if (confirm('클라우드 데이터로 교체하시겠습니까? (현재 데이터는 사라집니다)')) {
+                                    app.state.transactions = cloudTransactions;
+                                    app.update();
+                                    alert('클라우드에서 데이터를 불러왔습니다.');
+                                }
+                            } else {
+                                alert('클라우드에 데이터가 없습니다.');
+                            }
+                        });
+                    }
+
+                    this.elements.budget.yearFilter.addEventListener('change', () => app.update());
+                    this.elements.budget.monthFilter.addEventListener('change', () => app.update());
+                    this.elements.budget.form.addEventListener('submit', (e) => app.addOrUpdateBudget(e));
+                    this.elements.budget.categorySelect.addEventListener('change', (e) => {
+                        const year = this.elements.budget.yearFilter.value;
+                        const month = String(this.elements.budget.monthFilter.value).padStart(2, '0');
+                        const monthKey = `${year}-${month}`;
+                        const category = e.target.value;
+                        const budgetAmount = app.state.budgets[monthKey]?.[category] || '';
+                        this.elements.budget.amountInput.value = budgetAmount;
+                    });
+
+                    this.elements.settings.darkModeToggle.addEventListener('change', (e) => app.toggleTheme(e));
+                    this.elements.settings.goalForm.addEventListener('submit', (e) => app.saveGoal(e));
+                }
+
+                updateCategoryDropdown(transactions, type, selectEl, inputEl) {
+                    const categories = [...new Set(transactions.filter(t => t.type === type).map(t => t.category))];
+                    categories.sort();
+                    selectEl.innerHTML = '';
+                    categories.forEach(cat => {
+                        selectEl.add(new Option(cat, cat));
+                    });
+                    selectEl.add(new Option('-- 직접 입력 --', 'direct-input'));
+                    inputEl.classList.add('hidden');
+                    inputEl.value = '';
+                }
+
+                toggleModal(show, tx = null) {
+                    if (show && tx) {
+                        const form = this.elements.editModal.form;
+                        form.querySelector('#edit-id').value = tx.id;
+                        form.querySelector('#edit-date').value = tx.date;
+                        this.elements.editModal.typeSelect.value = tx.type;
+                        form.querySelector('#edit-amount').value = tx.originalAmount || tx.amount;
+                        form.querySelector('#edit-notes').value = tx.notes;
+
+                        this.updateCategoryDropdown(this.app.state.transactions, tx.type, this.elements.editModal.categorySelect, this.elements.editModal.categoryInput);
+                        this.elements.editModal.categorySelect.value = tx.category;
+
+                        const isExpense = tx.type === 'expense';
+                        this.elements.editModal.essentialWrapper.classList.toggle('hidden', !isExpense);
+                        if (isExpense) {
+                            form.querySelector('#edit-essential-status').value = tx.essentialStatus || '보통';
+                        }
+
+                        const recurringCheckbox = form.querySelector('#edit-recurring');
+                        recurringCheckbox.checked = this.app.state.recurringTransactions.some(rt => rt.id === tx.recurringParentId);
+                    }
+                    this.elements.editModal.modal.style.display = show ? 'flex' : 'none';
+                }
+
+                render() {
+                    const app = this.app;
+                    this.elements.analysisMonthTitle.textContent = `${app.state.currentYear}년 ${app.state.currentMonth}월`;
+                    const monthlyData = app.getMonthlyTransactions();
+                    this.populateCategoryFilter(monthlyData);
+                    const filteredData = this.filterData(monthlyData, app.state.filters);
+                    this.renderTransactionTable(filteredData);
+                    this.updateSummary(app, monthlyData);
+                    this.renderInvestmentTable(app.state.investmentResults);
+
+                    switch (app.state.activeTab) {
+                        case 'dashboard': this.renderDashboardCharts(monthlyData); break;
+                        case 'budget': this.renderBudget(app); break;
+                        case 'investments': this.renderInvestmentPerformance(app); break;
+                        case 'trends': this.renderTrendsCharts(app); break;
+                        case 'assets': this.renderAssetsCharts(app); break;
+                    }
+                }
+
+                populateCategoryFilter(data) {
+                    const categoryFilter = this.elements.filters.category;
+                    const currentCategory = categoryFilter.value;
+                    categoryFilter.innerHTML = '<option value="all">모든 항목</option>';
+                    const categories = [...new Set(data.map(t => t.category))];
+                    categories.sort().forEach(cat => {
+                        categoryFilter.add(new Option(cat, cat));
+                    });
+                    if ([...categoryFilter.options].some(o => o.value === currentCategory)) {
+                        categoryFilter.value = currentCategory;
+                    } else {
+                        categoryFilter.value = 'all';
+                    }
+                }
+
+                filterData(data, filters) {
+                    return data.filter(tx => {
+                        const typeMatch = filters.type === 'all' || tx.type === filters.type;
+                        const categoryMatch = filters.category === 'all' || tx.category === filters.category;
+                        const essentialMatch = filters.essential === 'all' || tx.essentialStatus === filters.essential;
+
+                        // 검색 기능 추가
+                        let searchMatch = true;
+                        if (filters.search && filters.search.length > 0) {
+                            const searchTerm = filters.search.toLowerCase();
+                            searchMatch = tx.category.toLowerCase().includes(searchTerm) ||
+                                (tx.notes && tx.notes.toLowerCase().includes(searchTerm)) ||
+                                tx.amount.toString().includes(searchTerm);
+                        }
+
+                        return typeMatch && categoryMatch && essentialMatch && searchMatch;
+                    });
+                }
+
+                renderTransactionTable(data) {
+                    this.elements.transactionTableBody.innerHTML = data.length === 0 ? `<tr><td colspan="5" class="text-center py-10" style="color: var(--muted-text-color);">거래 내역이 없습니다.</td></tr>` : '';
+                    if (data.length === 0) return;
+
+                    const typeStyles = { income: 'text-teal-600', expense: 'text-orange-700', investment: 'text-slate-600', carryover: 'text-gray-500' };
+                    data.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(tx => {
+                        const sign = (tx.type === 'expense' || tx.type === 'investment') ? '-' : '+';
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                        <td data-label="날짜" class="px-4 py-4"><p class="font-medium">${tx.date}</p><p class="text-xs" style="color: var(--muted-text-color);">${tx.type.toUpperCase()}</p></td>
+                        <td data-label="항목" class="px-4 py-4">${tx.category}<p class="text-xs" style="color: var(--muted-text-color);">${tx.notes || ''}</p></td>
+                        <td data-label="필수소비" class="px-4 py-4 text-sm">${tx.essentialStatus || '-'}</td>
+                        <td data-label="금액" class="px-4 py-4 text-right font-mono ${typeStyles[tx.type]}">${sign} ${AppUtils.formatCurrency(tx.amount)}</td>
+                        <td data-label="관리" class="px-4 py-4 text-center">
+                            <button data-id="${tx.id}" class="edit-btn text-blue-500 hover:text-blue-700 p-2"><i class="fas fa-edit"></i></button>
+                            <button data-id="${tx.id}" class="delete-btn text-red-500 hover:text-red-700 p-2"><i class="fas fa-trash"></i></button>
+                        </td>
+                    `;
+                        this.elements.transactionTableBody.appendChild(row);
+                    });
+                }
+
+                renderInvestmentTable(data) {
+                    this.elements.investmentTableBody.innerHTML = data.length === 0 ? `<tr><td colspan="3" class="text-center py-10" style="color: var(--muted-text-color);">기록이 없습니다.</td></tr>` : '';
+                    if (data.length === 0) return;
+                    const sortedData = [...data].sort((a, b) => b.date.localeCompare(a.date));
+                    sortedData.forEach(item => {
+                        this.elements.investmentTableBody.innerHTML += `
+                        <tr>
+                            <td class="px-4 py-4">${item.date}</td>
+                            <td class="px-4 py-4 text-right font-mono">${AppUtils.formatCurrency(item.totalValue)}</td>
+                            <td class="px-4 py-4 text-center">
+                                <button data-date="${item.date}" class="delete-investment-btn text-red-500 hover:text-red-700 p-2"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>`;
+                    });
+                }
+
+                renderInvestmentPerformance(app) {
+                    const performanceData = app.calculateInvestmentPerformance();
+                    const tableBody = this.elements.investmentPerformanceTableBody;
+                    tableBody.innerHTML = '';
+                    if (performanceData.monthlyReturns.length === 0) {
+                        tableBody.innerHTML = `<tr><td colspan="4" class="text-center py-10" style="color: var(--muted-text-color);">분석할 데이터가 부족합니다.</td></tr>`;
+                        this.elements.summary.totalPL.textContent = AppUtils.formatCurrency(0);
+                        this.elements.summary.totalInvestedCapital.textContent = AppUtils.formatCurrency(0);
+                        this.elements.summary.totalXIRR.textContent = `0.0%`;
+                        this.createOrUpdateChart('monthly-pl-chart', 'bar', { labels: [], datasets: [] });
+                        return;
+                    }
+
+                    performanceData.monthlyReturns.forEach(data => {
+                        const plColor = data.pl >= 0 ? 'text-teal-600' : 'text-orange-700';
+                        const returnColor = data.returnRate >= 0 ? 'text-teal-600' : 'text-orange-700';
+                        tableBody.innerHTML += `
+                        <tr>
+                            <td class="px-4 py-4">${data.month}</td>
+                            <td class="px-4 py-4 text-right font-mono">${AppUtils.formatCurrency(data.netInvestment)}</td>
+                            <td class="px-4 py-4 text-right font-mono ${plColor}">${AppUtils.formatCurrency(data.pl)}</td>
+                            <td class="px-4 py-4 text-right font-mono ${returnColor}">${data.returnRate.toFixed(1)}%</td>
+                        </tr>`;
+                    });
+
+                    const totalPLColor = performanceData.totalPL >= 0 ? 'text-teal-600' : 'text-orange-700';
+                    const xirrColor = performanceData.xirr >= 0 ? 'text-teal-600' : 'text-orange-700';
+                    this.elements.summary.totalPL.textContent = AppUtils.formatCurrency(performanceData.totalPL);
+                    this.elements.summary.totalPL.className = `text-xl font-bold ${totalPLColor}`;
+                    this.elements.summary.totalInvestedCapital.textContent = AppUtils.formatCurrency(performanceData.totalInvestedCapital);
+                    this.elements.summary.totalXIRR.textContent = `${(performanceData.xirr * 100).toFixed(1)}%`;
+                    this.elements.summary.totalXIRR.className = `text-xl font-bold ${xirrColor}`;
+
+                    this.createOrUpdateChart('monthly-pl-chart', 'bar', {
+                        labels: performanceData.monthlyReturns.map(d => d.month),
+                        datasets: [
+                            { label: '월별 손익 (P&L)', data: performanceData.monthlyReturns.map(d => d.pl), backgroundColor: performanceData.monthlyReturns.map(d => d.pl >= 0 ? 'rgba(13, 148, 136, 0.5)' : 'rgba(194, 65, 12, 0.5)'), borderColor: performanceData.monthlyReturns.map(d => d.pl >= 0 ? 'rgba(13, 148, 136, 1)' : 'rgba(194, 65, 12, 1)'), borderWidth: 1, yAxisID: 'y', barPercentage: 0.5, order: 2 },
+                            { label: '월별 수익률 (%)', data: performanceData.monthlyReturns.map(d => d.returnRate), type: 'line', borderColor: this.colors.assetInvestment, backgroundColor: this.colors.assetInvestment, yAxisID: 'y1', tension: 0.4, borderWidth: 3, pointRadius: 4, order: 1 }
+                        ]
+                    }, {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { datalabels: { display: false }, legend: { display: true, position: 'top' } },
+                        scales: {
+                            x: { grid: { display: false } },
+                            y: { type: 'linear', display: true, position: 'left', title: { display: true, text: '손익 (P&L)', font: { size: 14 } }, grid: { color: '#e5e7eb' } },
+                            y1: { type: 'linear', display: true, position: 'right', title: { display: true, text: '수익률 (%)', font: { size: 14 } }, grid: { drawOnChartArea: false }, ticks: { callback: (value) => `${value.toFixed(1)}%` } }
+                        }
+                    });
+                }
+
+                updateSummary(app, monthlyData) {
+                    const totals = monthlyData.reduce((acc, t) => {
+                        if (t.type !== 'carryover') acc[t.type] = (acc[t.type] || 0) + t.amount;
+                        return acc;
+                    }, { income: 0, expense: 0, investment: 0 });
+
+                    const monthEndBalance = monthlyData.reduce((sum, tx) => {
+                        if (tx.type === 'income' || tx.type === 'carryover') return sum + tx.amount;
+                        if (tx.type === 'expense' || tx.type === 'investment') return sum - tx.amount;
+                        return sum;
+                    }, 0);
+
+                    const prevMonthDate = new Date(app.state.currentYear, app.state.currentMonth - 2);
+                    const prevMonthTransactions = app.state.transactions.filter(t => {
+                        const date = new Date(t.date);
+                        return date.getFullYear() === prevMonthDate.getFullYear() && (date.getMonth()) === prevMonthDate.getMonth();
+                    });
+                    const prevMonthEndBalance = prevMonthTransactions.reduce((sum, tx) => {
+                        if (tx.type === 'income' || tx.type === 'carryover') return sum + tx.amount;
+                        if (tx.type === 'expense' || tx.type === 'investment') return sum - tx.amount;
+                        return sum;
+                    }, 0);
+
+                    const balanceDifference = monthEndBalance - prevMonthEndBalance;
+
+                    this.animateCountUp(this.elements.summary.totalIncome, totals.income);
+                    this.animateCountUp(this.elements.summary.totalExpense, totals.expense);
+                    this.animateCountUp(this.elements.summary.totalInvestment, totals.investment);
+                    this.animateCountUp(this.elements.summary.monthlyCashFlow, balanceDifference);
+                    this.animateCountUp(this.elements.summary.monthEndBalance, monthEndBalance);
+                }
+
+                animateCountUp(element, endValue) {
+                    let startValue = parseFloat(element.textContent.replace(/[^0-9.-]+/g, "")) || 0;
+                    if (startValue === endValue) return;
+                    const duration = 1000;
+                    const startTime = performance.now();
+
+                    const animate = (currentTime) => {
+                        const elapsedTime = currentTime - startTime;
+                        const progress = Math.min(elapsedTime / duration, 1);
+                        const currentValue = startValue + (endValue - startValue) * progress;
+                        element.textContent = AppUtils.formatCurrency(currentValue);
+                        if (progress < 1) {
+                            requestAnimationFrame(animate);
+                        } else {
+                            element.textContent = AppUtils.formatCurrency(endValue);
+                        }
+                    };
+                    requestAnimationFrame(animate);
+                }
+
+                createOrUpdateChart(id, type, data, options, plugins = []) {
+                    const ctx = document.getElementById(id).getContext('2d');
+                    if (this.charts[id]) this.charts[id].destroy();
+                    this.charts[id] = new Chart(ctx, { type, data, options, plugins });
+                }
+
+                renderDashboardCharts(data) {
+                    const totalExpense = data.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+                    const expenseData = data.filter(t => t.type === 'expense').reduce((acc, t) => {
+                        acc[t.category] = (acc[t.category] || 0) + t.amount;
+                        return acc;
+                    }, {});
+
+                    const sortedExpenses = Object.entries(expenseData).sort(([, a], [, b]) => b - a);
+                    const top5 = sortedExpenses.slice(0, 5);
+                    const others = sortedExpenses.slice(5).reduce((sum, [, amount]) => sum + amount, 0);
+                    if (others > 0) top5.push(['기타', others]);
+                    const finalExpenseData = Object.fromEntries(top5);
+
+                    const centerTextPlugin = {
+                        id: 'centerText',
+                        afterDraw: (chart) => {
+                            if (chart.config.options.plugins.centerText?.display && chart.getDatasetMeta(0).data.length > 0) {
+                                let ctx = chart.ctx;
+                                ctx.save();
+                                const { text, subtext } = chart.config.options.plugins.centerText;
+                                const x = chart.getDatasetMeta(0).data[0].x;
+                                const y = chart.getDatasetMeta(0).data[0].y;
+                                ctx.font = "bold 22px Noto Sans KR";
+                                ctx.fillStyle = this.app.state.settings.theme === 'dark' ? '#FFFFFF' : '#374151';
+                                ctx.textAlign = 'center';
+                                ctx.textBaseline = 'middle';
+                                ctx.fillText(text, x, y - 12);
+                                ctx.font = "16px Noto Sans KR";
+                                ctx.fillStyle = this.app.state.settings.theme === 'dark' ? '#9CA3AF' : '#6b7280';
+                                ctx.fillText(subtext, x, y + 15);
+                                ctx.restore();
+                            }
+                        }
+                    };
+
+                    this.createOrUpdateChart('expense-chart', 'doughnut', {
+                        labels: Object.keys(finalExpenseData),
+                        datasets: [{ data: Object.values(finalExpenseData), backgroundColor: this.colors.pie, borderColor: this.app.state.settings.theme === 'dark' ? '#1F2937' : '#FFFFFF', borderWidth: 4 }]
+                    }, {
+                        responsive: true, maintainAspectRatio: false, cutout: '60%',
+                        plugins: {
+                            legend: { display: true, position: 'bottom', labels: { color: this.app.state.settings.theme === 'dark' ? '#9CA3AF' : '#6B7280' } },
+                            datalabels: { formatter: (value, context) => { const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0); const percentage = total > 0 ? ((value / total) * 100) : 0; return `${percentage.toFixed(1)}%`; }, color: '#fff', font: { weight: 'bold', size: 14 } },
+                            centerText: { display: true, text: AppUtils.formatCurrency(totalExpense, 0), subtext: '총 지출액' }
+                        }
+                    }, [centerTextPlugin]);
+
+                    const expenses = data.filter(t => t.type === 'expense');
+                    const necessaryTotal = expenses.filter(e => e.essentialStatus === '필요').reduce((s, e) => s + e.amount, 0);
+                    const normalTotal = expenses.filter(e => e.essentialStatus === '보통').reduce((s, e) => s + e.amount, 0);
+                    const optionalTotal = expenses.filter(e => e.essentialStatus === '선택').reduce((s, e) => s + e.amount, 0);
+
+                    const totals = { '필요': necessaryTotal, '보통': normalTotal, '선택': optionalTotal };
+                    const maxTotal = Math.max(1, ...Object.values(totals));
+
+                    const necessaryRatio = (necessaryTotal / maxTotal) * 100;
+                    const normalRatio = (normalTotal / maxTotal) * 100;
+                    const optionalRatio = (optionalTotal / maxTotal) * 100;
+
+                    const totalSpending = necessaryTotal + normalTotal + optionalTotal;
+                    this.elements.ratios.necessaryBar.style.width = `${necessaryRatio}%`;
+                    this.elements.ratios.necessaryBar.textContent = `${(totalSpending > 0 ? (necessaryTotal / totalSpending) * 100 : 0).toFixed(1)}%`;
+                    this.elements.ratios.necessaryText.textContent = AppUtils.formatCurrency(necessaryTotal);
+                    this.elements.ratios.normalBar.style.width = `${normalRatio}%`;
+                    this.elements.ratios.normalBar.textContent = `${(totalSpending > 0 ? (normalTotal / totalSpending) * 100 : 0).toFixed(1)}%`;
+                    this.elements.ratios.normalText.textContent = AppUtils.formatCurrency(normalTotal);
+                    this.elements.ratios.optionalBar.style.width = `${optionalRatio}%`;
+                    this.elements.ratios.optionalBar.textContent = `${(totalSpending > 0 ? (optionalTotal / totalSpending) * 100 : 0).toFixed(1)}%`;
+                    this.elements.ratios.optionalText.textContent = AppUtils.formatCurrency(optionalTotal);
+                }
+
+                renderTrendsCharts(app) {
+                    const periodData = app.calculatePeriodData();
+                    const datalabelsConfig = {
+                        formatter: (value, context) => {
+                            const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                            const percentage = total > 0 ? ((value / total) * 100) : 0;
+                            if (percentage < 5) return '';
+                            return `${context.chart.data.labels[context.dataIndex]}\n${percentage.toFixed(1)}%`;
+                        },
+                        color: '#fff', font: { weight: 'bold', size: 12 }, align: 'center', textAlign: 'center'
+                    };
+                    const barLineDatalabelsConfig = {
+                        align: 'end', anchor: 'end', font: { size: 14, weight: 'bold' },
+                        formatter: (value) => value !== 0 ? AppUtils.formatCurrency(value, 0) : '', padding: { top: 4 }
+                    };
+
+                    this.createOrUpdateChart('period-flow-chart', 'line', {
+                        labels: periodData.monthLabels,
+                        datasets: [
+                            { label: '수입', data: periodData.monthlyTotals.map(d => d.income), borderColor: this.colors.income, tension: 0.1 },
+                            { label: '지출', data: periodData.monthlyTotals.map(d => d.expense), borderColor: this.colors.expense, tension: 0.1 },
+                            { label: '투자', data: periodData.monthlyTotals.map(d => d.investment), borderColor: this.colors.investment, tension: 0.1 }
+                        ]
+                    }, { responsive: true, maintainAspectRatio: false, plugins: { datalabels: { display: false } } });
+
+                    this.createOrUpdateChart('period-savings-chart', 'bar', {
+                        labels: periodData.monthLabels,
+                        datasets: [{ label: '월간 현금 변동', data: periodData.monthlyTotals.map(d => d.savings), backgroundColor: this.colors.savings }]
+                    }, { responsive: true, maintainAspectRatio: false, plugins: { datalabels: barLineDatalabelsConfig } });
+
+                    this.createOrUpdateChart('period-networth-chart', 'line', {
+                        labels: periodData.monthLabels,
+                        datasets: [{ label: '순자산', data: periodData.netWorth, borderColor: this.colors.assetInvestment, tension: 0.1, fill: true, backgroundColor: this.colors.assetCash }]
+                    }, { responsive: true, maintainAspectRatio: false, plugins: { datalabels: { display: false } } });
+
+                    this.createOrUpdateChart('period-budget-savings-chart', 'bar', {
+                        labels: periodData.monthLabels,
+                        datasets: [{
+                            label: '예산 대비 절약액',
+                            data: periodData.monthlyBudgetSavings,
+                            backgroundColor: periodData.monthlyBudgetSavings.map(v => v >= 0 ? this.colors.savings : this.colors.expense)
+                        }]
+                    }, { responsive: true, maintainAspectRatio: false, plugins: { datalabels: barLineDatalabelsConfig } });
+
+                    const top5Expenses = Object.entries(periodData.expenseCategories).sort(([, a], [, b]) => b - a).slice(0, 5);
+                    this.createOrUpdateChart('period-expense-category-chart', 'pie', {
+                        labels: top5Expenses.map(([name]) => name),
+                        datasets: [{ data: top5Expenses.map(([, value]) => value), backgroundColor: this.colors.pie }]
+                    }, { responsive: true, maintainAspectRatio: false, plugins: { datalabels: datalabelsConfig, legend: { display: false } } });
+
+                    const periodTotals = periodData.periodTotals;
+                    const totalSavings = periodTotals.income - periodTotals.expense - periodTotals.investment;
+                    this.createOrUpdateChart('period-ratio-chart', 'doughnut', {
+                        labels: ['지출', '투자', '저축'],
+                        datasets: [{ data: [periodTotals.expense, periodTotals.investment, totalSavings > 0 ? totalSavings : 0], backgroundColor: [this.colors.expense, this.colors.investment, this.colors.savings] }]
+                    }, { responsive: true, maintainAspectRatio: false, plugins: { datalabels: datalabelsConfig, legend: { display: false } } });
+
+                    this.createOrUpdateChart('period-optional-spending-chart', 'line', {
+                        labels: periodData.monthLabels,
+                        datasets: [{
+                            label: '선택적 소비 비율 (%)',
+                            data: periodData.monthlyTotals.map(d => d.optionalSpendingRatio.toFixed(1)),
+                            borderColor: '#db2777', tension: 0.1
+                        }]
+                    }, {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { datalabels: { ...barLineDatalabelsConfig, formatter: (value) => value > 0 ? `${value}%` : '' }, legend: { display: false } },
+                        scales: { y: { ticks: { callback: (value) => `${value}%` } } }
+                    });
+                }
+
+                renderAssetsCharts(app) {
+                    this.renderGoalTracker(app);
+                    const allAssetData = app.calculateTotalAssets();
+                    const filteredAssetData = allAssetData.filter(d => d.date >= app.state.assetStartDate && d.date <= app.state.assetEndDate);
+
+                    this.createOrUpdateChart('total-assets-composition-chart', 'line', {
+                        labels: filteredAssetData.map(d => d.date),
+                        datasets: [{ label: '총자산', data: filteredAssetData.map(d => d.total), borderColor: this.colors.assetInvestment, tension: 0.1, fill: false, borderWidth: 3 }]
+                    }, {
+                        responsive: true, maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: false }, x: { min: app.state.assetStartDate, max: app.state.assetEndDate, type: 'time', time: { unit: 'month' } } },
+                        plugins: {
+                            datalabels: { display: false },
+                            tooltip: { callbacks: { label: (context) => { const dataPoint = filteredAssetData[context.dataIndex]; if (!dataPoint) return ''; return [`총자산: ${AppUtils.formatCurrency(dataPoint.total, 1)}`, `  - 현금: ${AppUtils.formatCurrency(dataPoint.cash, 1)} (${dataPoint.cashRatio}%)`, `  - 투자: ${AppUtils.formatCurrency(dataPoint.investment, 1)} (${dataPoint.investmentRatio}%)`]; } } }
+                        }
+                    });
+                }
+
+                renderBudget(app) {
+                    const year = this.elements.budget.yearFilter.value;
+                    const month = String(this.elements.budget.monthFilter.value).padStart(2, '0');
+                    const monthKey = `${year}-${month}`;
+                    const monthlyBudgets = app.state.budgets[monthKey] || {};
+
+                    const categorySelect = this.elements.budget.categorySelect;
+                    const currentCategory = categorySelect.value;
+                    this.elements.budget.amountInput.value = monthlyBudgets[currentCategory] || '';
+
+                    const monthlyTransactions = app.state.transactions.filter(t => t.date.startsWith(monthKey));
+
+                    const actuals = {
+                        income: monthlyTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0),
+                        investment: monthlyTransactions.filter(t => t.type === 'investment').reduce((sum, t) => sum + t.amount, 0),
+                        'expense-필요': monthlyTransactions.filter(t => t.type === 'expense' && t.essentialStatus === '필요').reduce((sum, t) => sum + t.amount, 0),
+                        'expense-보통': monthlyTransactions.filter(t => t.type === 'expense' && t.essentialStatus === '보통').reduce((sum, t) => sum + t.amount, 0),
+                        'expense-선택': monthlyTransactions.filter(t => t.type === 'expense' && t.essentialStatus === '선택').reduce((sum, t) => sum + t.amount, 0),
+                    };
+
+                    this.elements.budget.summary.innerHTML = '';
+
+                    const renderBudgetSection = (title, keys) => {
+                        let sectionHtml = '';
+                        // 지출 섹션 (여러 키를 가짐)을 위한 특별 처리
+                        if (keys.length > 1) {
+                            let detailsHtml = '';
+                            let totalBudget = 0;
+                            let totalActual = 0;
+
+                            keys.forEach(key => {
+                                const budget = monthlyBudgets[key] || 0;
+                                const actual = actuals[key] || 0;
+                                totalBudget += budget;
+                                totalActual += actual;
+                                const percentage = budget > 0 ? (actual / budget) * 100 : (actual > 0 ? 101 : 0);
+                                const barColor = percentage > 100 ? 'bg-red-500' : (percentage > 80 ? 'bg-yellow-500' : 'bg-green-500');
+                                const remaining = budget - actual;
+                                const statusText = remaining >= 0 ? `${AppUtils.formatCurrency(remaining)} 남음 (${percentage.toFixed(0)}%)` : `${AppUtils.formatCurrency(Math.abs(remaining))} 초과 (${percentage.toFixed(0)}%)`;
+                                const displayName = { 'expense-필요': '🔴 필요', 'expense-보통': '🟡 보통', 'expense-선택': '🟢 선택' }[key];
+
+                                detailsHtml += `
+                                <div>
+                                    <div class="flex justify-between mb-1 font-semibold text-sm">
+                                        <span>${displayName}</span>
+                                        <span>${AppUtils.formatCurrency(actual)} / ${AppUtils.formatCurrency(budget)}</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-3 dark:bg-gray-700">
+                                        <div class="${barColor} h-3 rounded-full" style="width: ${Math.min(100, percentage)}%"></div>
+                                    </div>
+                                </div>
+                            `;
+                            });
+
+                            // 지출 총계 계산 및 UI 생성
+                            const totalPercentage = totalBudget > 0 ? (totalActual / totalBudget) * 100 : (totalActual > 0 ? 101 : 0);
+                            const totalBarColor = totalPercentage > 100 ? 'bg-red-500' : (totalPercentage > 80 ? 'bg-yellow-500' : 'bg-green-500');
+                            const totalRemaining = totalBudget - totalActual;
+                            const totalStatusText = totalRemaining >= 0 ? `${AppUtils.formatCurrency(totalRemaining)} 남음 (${totalPercentage.toFixed(0)}%)` : `${AppUtils.formatCurrency(Math.abs(totalRemaining))} 초과 (${totalPercentage.toFixed(0)}%)`;
+
+                            sectionHtml = `
+                            <div class="py-2">
+                                <h3 class="text-lg font-bold mb-2">💸 ${title}</h3>
+                                <div class="p-4 rounded-lg" style="background-color: rgba(128,128,128,0.1);">
+                                    <div class="flex justify-between mb-1 font-bold">
+                                        <span>총 지출</span>
+                                        <span>${AppUtils.formatCurrency(totalActual)} / ${AppUtils.formatCurrency(totalBudget)}</span>
+                                    </div>
+                                    <div class="w-full bg-gray-300 rounded-full h-4 dark:bg-gray-600">
+                                        <div class="${totalBarColor} h-4 rounded-full" style="width: ${Math.min(100, totalPercentage)}%"></div>
+                                    </div>
+                                    <p class="text-right text-sm mt-1" style="color: var(--muted-text-color);">${totalStatusText}</p>
+                                    <div class="space-y-4 mt-4 border-t pt-4" style="border-color: rgba(128,128,128,0.3);">${detailsHtml}</div>
+                                </div>
+                            </div>
+                        `;
+
+                        } else { // 수입, 투자 등 단일 항목 섹션 처리
+                            const key = keys[0];
+                            const budget = monthlyBudgets[key] || 0;
+                            const actual = actuals[key] || 0;
+                            const isPositiveGoal = key === 'income' || key === 'investment';
+                            const percentage = budget > 0 ? (actual / budget) * 100 : (actual > 0 ? 101 : 0);
+                            let barColor, statusText, emoji;
+
+                            if (isPositiveGoal) {
+                                barColor = 'bg-blue-500';
+                                statusText = percentage >= 100 ? `달성! (${AppUtils.formatCurrency(actual - budget)} 초과)` : `${AppUtils.formatCurrency(budget - actual)} 남음`;
+                                emoji = key === 'income' ? '💰' : '💼';
+                            }
+
+                            sectionHtml = `
+                            <div class="py-2">
+                                <h3 class="text-lg font-bold mb-2">${emoji} ${title}</h3>
+                                <div class="flex justify-between mb-1 font-semibold">
+                                    <span>${AppUtils.formatCurrency(actual)} / ${AppUtils.formatCurrency(budget)}</span>
+                                    <span style="color: var(--muted-text-color);">${percentage.toFixed(0)}%</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-4 dark:bg-gray-700">
+                                    <div class="${barColor} h-4 rounded-full" style="width: ${Math.min(100, percentage)}%"></div>
+                                </div>
+                                <p class="text-right text-sm mt-1" style="color: var(--muted-text-color);">${statusText}</p>
+                            </div>
+                        `;
+                        }
+                        return sectionHtml;
+                    };
+
+                    this.elements.budget.summary.innerHTML += renderBudgetSection('수입', ['income']);
+                    this.elements.budget.summary.innerHTML += renderBudgetSection('투자', ['investment']);
+                    this.elements.budget.summary.innerHTML += renderBudgetSection('지출', ['expense-필요', 'expense-보통', 'expense-선택']);
+
+                    const budgetedExpense = (monthlyBudgets['expense-필요'] || 0) + (monthlyBudgets['expense-보통'] || 0) + (monthlyBudgets['expense-선택'] || 0);
+                    const actualExpense = actuals['expense-필요'] + actuals['expense-보통'] + actuals['expense-선택'];
+                    const budgetedSavings = (monthlyBudgets['income'] || 0) - budgetedExpense;
+                    const actualSavings = actuals['income'] - actualExpense;
+
+                    this.elements.budget.summary.innerHTML += `
+                    <div class="pt-4 mt-4 border-t-2" style="border-color: var(--text-color);">
+                        <div class="flex justify-between font-bold text-lg">
+                            <span>예상 저축액</span>
+                            <span>${AppUtils.formatCurrency(budgetedSavings)}</span>
+                        </div>
+                        <div class="flex justify-between font-bold text-lg">
+                            <span>실제 저축액</span>
+                            <span>${AppUtils.formatCurrency(actualSavings)}</span>
+                        </div>
+                    </div>
+                `;
+                }
+
+                renderGoalTracker(app) {
+                    const { goal } = app.state;
+                    const displayEl = this.elements.goalTrackerDisplay;
+                    if (!goal.amount || !goal.date) {
+                        displayEl.innerHTML = `<p class="text-center" style="color: var(--muted-text-color);">설정 탭에서 재정 목표를 설정해주세요.</p>`;
+                        return;
+                    }
+
+                    const assetData = app.calculateTotalAssets();
+                    const currentNetWorth = assetData.length > 0 ? assetData[assetData.length - 1].total : 0;
+
+                    const percentage = (currentNetWorth / goal.amount) * 100;
+                    const goalDate = new Date(goal.date);
+                    const today = new Date();
+                    const monthsRemaining = (goalDate.getFullYear() - today.getFullYear()) * 12 + (goalDate.getMonth() - today.getMonth());
+
+                    const annualReturnRate = parseFloat(goal.returnRate) || 0;
+                    const monthlyRate = Math.pow(1 + annualReturnRate / 100, 1 / 12) - 1;
+
+                    let requiredMonthlyContribution = 0;
+                    if (monthsRemaining > 0) {
+                        if (monthlyRate > 0) {
+                            const futureValueOfCurrentAssets = currentNetWorth * Math.pow(1 + monthlyRate, monthsRemaining);
+                            const remainingFutureValue = goal.amount - futureValueOfCurrentAssets;
+                            requiredMonthlyContribution = (remainingFutureValue * monthlyRate) / (Math.pow(1 + monthlyRate, monthsRemaining) - 1);
+                        } else {
+                            requiredMonthlyContribution = (goal.amount - currentNetWorth) / monthsRemaining;
+                        }
+                    }
+
+                    displayEl.innerHTML = `
+                    <h2 class="text-xl font-bold text-center mb-4">목표 달성 현황</h2>
+                    <div class="text-center mb-4">
+                        <p class="text-lg">목표: ${AppUtils.formatCurrency(goal.amount, 0)} (${goal.date})</p>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-8 dark:bg-gray-700 mb-2">
+                        <div class="bg-indigo-600 h-8 rounded-full text-center text-white font-bold leading-8" style="width: ${Math.min(100, percentage)}%">${percentage.toFixed(2)}%</div>
+                    </div>
+                    <div class="flex justify-between text-sm font-semibold">
+                        <span>${AppUtils.formatCurrency(currentNetWorth, 0)}</span>
+                        <span>${AppUtils.formatCurrency(goal.amount, 0)}</span>
+                    </div>
+                    <div class="mt-4 text-center bg-gray-100 dark:bg-gray-800 p-4 rounded-lg">
+                        <p>연 <span class="font-bold text-indigo-500">${annualReturnRate}%</span> 수익률 가정 시,</p>
+                        <p>매월 약 <span class="font-bold text-green-600">${AppUtils.formatCurrency(requiredMonthlyContribution, 0)}</span>의 순자산 증가가 필요합니다.</p>
+                    </div>
+                `;
+                }
+            }
+            // Google Sheets 동기화 클래스
+            class CloudSync {
+                constructor() {
+                    this.SHEET_URL = 'https://script.google.com/macros/s/AKfycbwbZR69MzTuACc_o7Zu2y6DyqD7y8E2S0GrBETBj4-mjTF2kMrsVZwIfeXrdF-aXpoqhw/exec';
+                    this.isSyncing = false;
+                }
+
+                async loadFromCloud() {
+                    try {
+                        this.isSyncing = true;
+                        console.log('클라우드에서 데이터 로드 시작...');
+
+                        const response = await fetch(this.SHEET_URL);
+                        const cloudData = await response.json();
+
+                        console.log('받은 데이터:', cloudData);
+
+                        if (cloudData && Array.isArray(cloudData) && cloudData.length > 0) {
+                            const transactions = cloudData.map(row => ({
+                                id: Number(row.id),
+                                date: String(row.date).split('T')[0],
+                                type: String(row.type),
+                                category: String(row.category),
+                                amount: Number(row.amount),
+                                notes: row.notes || '',
+                                essentialStatus: row.essentialStatus || null,
+                                recurringParentId: row.recurringParentId ? Number(row.recurringParentId) : null
+                            }));
+
+                            console.log('변환된 데이터:', transactions);
+                            return transactions;
+                        }
+                        return [];
+                    } catch (error) {
+                        console.error('클라우드 로드 실패:', error);
+                        return null;
+                    } finally {
+                        this.isSyncing = false;
+                    }
+                }
+
+                async saveToCloud(transactions) {
+                    if (this.isSyncing) return false;
+
+                    // --- UI 업데이트 로직 추가 ---
+                    const syncBtn = document.getElementById('sync-to-cloud-btn');
+                    const syncIcon = document.getElementById('sync-icon');
+                    const syncText = document.getElementById('sync-text');
+                    const originalIconClass = 'fas fa-cloud-upload-alt';
+                    const loadingIconClass = 'fas fa-spinner fa-spin';
+
+                    try {
+                        this.isSyncing = true;
+                        // 버튼을 로딩 상태로 변경
+                        syncBtn.disabled = true;
+                        syncIcon.className = loadingIconClass;
+                        syncText.textContent = '동기화 중...';
+                        // --- UI 업데이트 로직 끝 ---
+
+                        console.log('클라우드에 저장할 데이터:', transactions);
+
+                        const cleanData = transactions.map(t => ({
+                            id: t.id,
+                            date: String(t.date).split('T')[0],
+                            type: t.type,
+                            category: t.category,
+                            amount: t.amount,
+                            notes: t.notes || '',
+                            essentialStatus: t.essentialStatus || '',
+                            recurringParentId: t.recurringParentId || ''
+                        }));
+
+                        const response = await fetch(this.SHEET_URL, {
+                            method: 'POST',
+                            // mode: 'no-cors' 제거 -> 응답을 받기 위해 필요
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify(cleanData)
+                        });
+
+                        // 응답 결과 확인
+                        const result = await response.json();
+                        if (result.error) {
+                            throw new Error(result.error);
+                        }
+
+                        console.log('클라우드 저장 완료');
+                        // --- 성공 UI ---
+                        syncIcon.className = 'fas fa-check';
+                        syncText.textContent = '동기화 완료!';
+                        // ---------------
+                        return true;
+
+                    } catch (error) {
+                        console.error('클라우드 저장 실패:', error);
+                        // --- 실패 UI ---
+                        syncIcon.className = 'fas fa-times';
+                        syncText.textContent = '동기화 실패';
+                        alert('클라우드 동기화에 실패했습니다: ' + error.message);
+                        // ---------------
+                        return false;
+
+                    } finally {
+                        this.isSyncing = false;
+                        // 2초 후에 버튼을 원래 상태로 복구
+                        setTimeout(() => {
+                            syncBtn.disabled = false;
+                            syncIcon.className = originalIconClass;
+                            syncText.textContent = '클라우드 동기화';
+                        }, 2000);
+                    }
+                }
+            }
+            class App {
+                constructor() {
+                    this.state = new AppState();
+                    this.ui = new UIManager();
+                    this.processRecurringTransactions();
+                    this.ui.init(this);
+                    // 클라우드 동기화 초기화
+                    this.cloudSync = new CloudSync();
+                    this.initCloudSync();
+                    this.update();
+                }
+
+                update() {
+                    this.state.save();
+                    this.ui.render();
+                }
+                initCloudSync() {
+                    this.loadFromCloudOnStart();
+                }
+
+                async loadFromCloudOnStart() {
+                    try {
+                        const cloudTransactions = await this.cloudSync.loadFromCloud();
+
+                        if (cloudTransactions && cloudTransactions.length > 0) {
+                            const localTransactions = this.state.transactions;
+
+                            const lastLocalTx = localTransactions.length > 0 ?
+                                Math.max(...localTransactions.map(t => t.id)) : 0;
+                            const lastCloudTx = cloudTransactions.length > 0 ?
+                                Math.max(...cloudTransactions.map(t => t.id)) : 0;
+
+                            if (lastCloudTx > lastLocalTx) {
+                                if (confirm('클라우드에 더 최신 데이터가 있습니다. 불러오시겠습니까?')) {
+                                    this.state.transactions = cloudTransactions;
+                                    this.update();
+                                    alert('클라우드에서 데이터를 불러왔습니다.');
+                                }
+                            }
+                        }
+                    } catch (error) {
+                        console.error('클라우드 로드 오류:', error);
+                    }
+                }
+
+                async syncToCloud() {
+                    try {
+                        const success = await this.cloudSync.saveToCloud(this.state.transactions);
+                        if (success) {
+                            console.log('클라우드 동기화 성공');
+                        }
+                    } catch (error) {
+                        console.error('클라우드 동기화 오류:', error);
+                    }
+                }
+
+                getMonthlyTransactions() {
+                    return this.state.transactions.filter(t => {
+                        const date = new Date(t.date);
+                        return date.getFullYear() == this.state.currentYear && (date.getMonth() + 1) == this.state.currentMonth;
+                    });
+                }
+
+                processRecurringTransactions() {
+                    const today = new Date();
+                    const currentMonthStr = AppUtils.formatMonthStr(today);
+                    this.state.recurringTransactions.forEach(rt => {
+                        const lastGenerated = rt.lastGenerated || '1970-01';
+                        if (currentMonthStr > lastGenerated) {
+                            const dayOfMonth = new Date(rt.date).getUTCDate();
+                            const newTxDate = new Date(today.getFullYear(), today.getMonth(), dayOfMonth);
+                            const transactionExists = this.state.transactions.some(t =>
+                                t.recurringParentId === rt.id && AppUtils.formatMonthStr(new Date(t.date)) === currentMonthStr
+                            );
+                            if (!transactionExists) {
+                                const newTx = { ...rt, id: Date.now(), recurringParentId: rt.id, date: newTxDate.toISOString().split('T')[0] };
+                                delete newTx.lastGenerated;
+                                this.state.transactions.push(newTx);
+                                rt.lastGenerated = currentMonthStr;
+                            }
+                        }
+                    });
+                }
+
+                addTransaction(e) {
+                    e.preventDefault();
+                    const form = this.ui.elements.transactionForm;
+                    const formData = new FormData(form);
+                    const isRecurring = formData.get('recurring');
+                    const newDate = formData.get('date');
+                    this.state.lastUsedDate = newDate;
+
+                    let category = formData.get('category-select');
+                    if (category === 'direct-input') {
+                        category = formData.get('category-input').trim();
+                        if (!category) { alert('새 항목을 입력해주세요.'); return; }
+                    }
+
+                    const newTxData = {
+                        id: Date.now(), date: newDate, type: formData.get('type'),
+                        category: category, amount: parseFloat(formData.get('amount')),
+                        notes: formData.get('notes'),
+                        essentialStatus: formData.get('type') === 'expense' ? formData.get('essential-status') : null
+                    };
+
+                    if (isRecurring) {
+                        newTxData.lastGenerated = AppUtils.formatMonthStr(new Date(newDate));
+                        this.state.recurringTransactions.push(newTxData);
+                    }
+
+                    const newTxWithParent = { ...newTxData, recurringParentId: isRecurring ? newTxData.id : null };
+                    this.state.transactions.push(newTxWithParent);
+
+                    form.reset();
+                    document.getElementById('date').value = this.state.lastUsedDate;
+                    document.getElementById('essential-spending-wrapper').classList.add('hidden');
+                    this.ui.updateCategoryDropdown(this.state.transactions, 'income', form.querySelector('#category-select'), form.querySelector('#category-input'));
+                    this.update();
+                }
+
+                async handleTransactionClick(e) {
+                    const target = e.target.closest('button');
+                    if (!target) return;
+                    const id = Number(target.dataset.id);
+                    if (target.classList.contains('delete-btn')) {
+                        if (await confirmModal.show('정말로 이 거래를 삭제하시겠습니까?')) {
+                            this.state.transactions = this.state.transactions.filter(t => t.id !== id);
+                            this.update();
+                        }
+                    } else if (target.classList.contains('edit-btn')) {
+                        const tx = this.state.transactions.find(t => t.id === id);
+                        this.ui.toggleModal(true, tx);
+                    }
+                }
+
+                async saveEditedTransaction(e) {
+                    e.preventDefault();
+                    const form = this.ui.elements.editModal.form;
+                    const id = Number(form.querySelector('#edit-id').value);
+                    const index = this.state.transactions.findIndex(t => t.id === id);
+                    if (index === -1) return;
+
+                    const originalTx = this.state.transactions[index];
+                    const isRecurring = form.querySelector('#edit-recurring').checked;
+
+                    let category = form.querySelector('#edit-category-select').value;
+                    if (category === 'direct-input') {
+                        category = form.querySelector('#edit-category-input').value.trim();
+                        if (!category) { alert('새 항목을 입력해주세요.'); return; }
+                    }
+
+                    const updatedTxData = {
+                        ...originalTx,
+                        date: form.querySelector('#edit-date').value,
+                        type: form.querySelector('#edit-type').value,
+                        category: category,
+                        amount: parseFloat(form.querySelector('#edit-amount').value),
+                        notes: form.querySelector('#edit-notes').value,
+                        essentialStatus: form.querySelector('#edit-type').value === 'expense' ? form.querySelector('#edit-essential-status').value : null,
+                    };
+
+                    this.state.transactions[index] = updatedTxData;
+
+                    const recurringIndex = this.state.recurringTransactions.findIndex(rt => rt.id === originalTx.recurringParentId);
+                    if (isRecurring) {
+                        if (recurringIndex > -1) { // Update existing recurring tx
+                            this.state.recurringTransactions[recurringIndex] = { ...this.state.recurringTransactions[recurringIndex], ...updatedTxData, id: originalTx.recurringParentId };
+                        } else { // Create new recurring tx
+                            const newRecurringTx = { ...updatedTxData, id: Date.now(), lastGenerated: AppUtils.formatMonthStr(new Date(updatedTxData.date)) };
+                            this.state.recurringTransactions.push(newRecurringTx);
+                            this.state.transactions.forEach(t => { if (t.id === id) t.recurringParentId = newRecurringTx.id; });
+                        }
+                    } else if (recurringIndex > -1) { // Remove recurring tx
+                        if (await confirmModal.show('이 거래의 반복 설정을 해제하시겠습니까? 앞으로 자동 생성되지 않습니다.')) {
+                            this.state.recurringTransactions.splice(recurringIndex, 1);
+                        }
+                    }
+
+                    this.update();
+                    this.ui.toggleModal(false);
+                }
+
+                async addInvestmentResult(e) {
+                    e.preventDefault();
+                    const form = this.ui.elements.investmentForm;
+                    const date = form.querySelector('#investment-date').value;
+                    const totalValue = parseFloat(form.querySelector('#investment-total').value);
+                    const index = this.state.investmentResults.findIndex(item => item.date === date);
+                    if (index !== -1) {
+                        if (await confirmModal.show('이미 해당 월의 데이터가 있습니다. 덮어쓰시겠습니까?')) {
+                            this.state.investmentResults[index].totalValue = totalValue;
+                        }
+                    } else {
+                        this.state.investmentResults.push({ date, totalValue });
+                    }
+                    this.update();
+                }
+
+                async handleInvestmentClick(e) {
+                    const target = e.target.closest('button.delete-investment-btn');
+                    if (!target) return;
+                    const date = target.dataset.date;
+                    if (await confirmModal.show(`'${date}'의 투자 기록을 삭제하시겠습니까?`)) {
+                        this.state.investmentResults = this.state.investmentResults.filter(item => item.date !== date);
+                        this.update();
+                    }
+                }
+
+                exportData() {
+                    const dataStr = JSON.stringify(this.state, null, 2);
+                    const blob = new Blob([dataStr], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'money_tracker_v2.1_backup.json';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                }
+
+                async importData(event) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    if (!(await confirmModal.show('기존 데이터를 덮어쓰고 복원하시겠습니까? 이 작업은 되돌릴 수 없습니다.', '데이터 복원'))) {
+                        event.target.value = '';
+                        return;
+                    }
+
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const importedData = JSON.parse(e.target.result);
+
+                            // 데이터 정리 및 검증
+                            if (importedData.transactions) {
+                                importedData.transactions = importedData.transactions.map(t => ({
+                                    ...t,
+                                    id: Number(t.id) || Date.now() + Math.random(),
+                                    date: String(t.date).split('T')[0], // 날짜 정리
+                                    amount: Number(t.amount) || 0,
+                                    category: t.category || '기타',
+                                    type: t.type || 'expense',
+                                    notes: t.notes || '',
+                                    essentialStatus: t.essentialStatus || null,
+                                    recurringParentId: t.recurringParentId ? Number(t.recurringParentId) : null
+                                }));
+                            }
+
+                            this.state.transactions = importedData.transactions || [];
+                            this.state.investmentResults = importedData.investmentResults || [];
+                            this.state.budgets = importedData.budgets || {};
+                            this.state.recurringTransactions = importedData.recurringTransactions || [];
+                            this.state.goal = importedData.goal || {};
+                            this.state.settings = importedData.settings || { theme: 'light' };
+
+                            this.ui.applyTheme(this.state.settings.theme);
+                            this.update();
+
+                            alert(`데이터 복원 성공!\n- 거래: ${this.state.transactions.length}건\n- 투자: ${this.state.investmentResults.length}건`);
+
+                        } catch (error) {
+                            alert('파일을 읽는 중 오류가 발생했습니다: ' + error.message);
+                            console.error('Import error:', error);
+                        } finally {
+                            event.target.value = '';
+                        }
+                    };
+                    reader.readAsText(file);
+                }
+
+                calculateCashBalanceForMonth(year, month) {
+                    const monthlyTransactions = this.state.transactions.filter(t => {
+                        const date = new Date(t.date);
+                        return date.getFullYear() == year && (date.getMonth() + 1) == month;
+                    });
+                    return monthlyTransactions.reduce((sum, tx) => {
+                        if (tx.type === 'income' || tx.type === 'carryover') return sum + tx.amount;
+                        if (tx.type === 'expense' || tx.type === 'investment') return sum - tx.amount;
+                        return sum;
+                    }, 0);
+                }
+
+                calculateTotalAssets() {
+                    const sortedInvestmentResults = [...this.state.investmentResults].sort((a, b) => a.date.localeCompare(b.date));
+                    if (sortedInvestmentResults.length === 0) return [];
+                    return sortedInvestmentResults.map(result => {
+                        const [year, month] = result.date.split('-').map(Number);
+                        const cash = this.calculateCashBalanceForMonth(year, month);
+                        const investment = result.totalValue;
+                        const total = cash + investment;
+                        return { date: result.date, total, investment, cash, investmentRatio: total > 0 ? ((investment / total) * 100).toFixed(1) : 0, cashRatio: total > 0 ? ((cash / total) * 100).toFixed(1) : 0 };
+                    });
+                }
+
+                calculatePeriodData() {
+                    const startDate = new Date(this.state.trendStartDate);
+                    const endDate = new Date(this.state.trendEndDate);
+                    endDate.setMonth(endDate.getMonth() + 1, 0);
+                    const periodTransactions = this.state.transactions.filter(t => { const date = new Date(t.date); return date >= startDate && date <= endDate; });
+                    const monthLabels = [];
+                    let currentDate = new Date(startDate);
+                    while (currentDate <= endDate) { monthLabels.push(AppUtils.formatMonthStr(currentDate)); currentDate.setMonth(currentDate.getMonth() + 1); }
+                    const monthlyTotals = monthLabels.map(() => ({ income: 0, expense: 0, investment: 0, savings: 0, optionalSpending: 0, optionalSpendingRatio: 0 }));
+                    const expenseCategories = {};
+                    const monthlyBudgetSavings = [];
+
+                    monthLabels.forEach((monthKey, index) => {
+                        const monthlyTx = periodTransactions.filter(t => AppUtils.formatMonthStr(new Date(t.date)) === monthKey);
+                        monthlyTx.forEach(t => {
+                            if (t.type !== 'carryover') monthlyTotals[index][t.type] = (monthlyTotals[index][t.type] || 0) + t.amount;
+                            if (t.type === 'expense') {
+                                expenseCategories[t.category] = (expenseCategories[t.category] || 0) + t.amount;
+                                if (t.essentialStatus === '선택') monthlyTotals[index].optionalSpending += t.amount;
+                            }
+                        });
+                        const monthCarryOver = monthlyTx.filter(t => t.type === 'carryover').reduce((sum, t) => sum + t.amount, 0);
+                        monthlyTotals[index].savings = monthCarryOver + monthlyTotals[index].income - monthlyTotals[index].expense - monthlyTotals[index].investment;
+                        monthlyTotals[index].optionalSpendingRatio = monthlyTotals[index].expense > 0 ? (monthlyTotals[index].optionalSpending / monthlyTotals[index].expense) * 100 : 0;
+
+                        const monthlyBudgets = this.state.budgets[monthKey] || {};
+                        const budgetedExpense = (monthlyBudgets['expense-필요'] || 0) + (monthlyBudgets['expense-보통'] || 0) + (monthlyBudgets['expense-선택'] || 0);
+                        const budgetedSavings = (monthlyBudgets['income'] || 0) - budgetedExpense;
+                        const actualSavings = monthlyTotals[index].income - monthlyTotals[index].expense;
+                        monthlyBudgetSavings.push(actualSavings - budgetedSavings);
+                    });
+
+                    const assetData = this.calculateTotalAssets();
+                    const netWorth = monthLabels.map(monthStr => {
+                        const monthAsset = assetData.find(a => a.date === monthStr);
+                        return monthAsset ? monthAsset.total : 0;
+                    });
+
+                    const periodTotals = monthlyTotals.reduce((acc, month) => {
+                        acc.income += month.income; acc.expense += month.expense; acc.investment += month.investment; return acc;
+                    }, { income: 0, expense: 0, investment: 0 });
+                    return { monthLabels, monthlyTotals, expenseCategories, netWorth, periodTotals, monthlyBudgetSavings };
+                }
+
+                calculateInvestmentPerformance() {
+                    const startDate = new Date(this.state.investStartDate);
+                    const endDate = new Date(this.state.investEndDate);
+                    endDate.setMonth(endDate.getMonth() + 1, 0);
+                    const sortedInvestments = [...this.state.investmentResults].sort((a, b) => a.date.localeCompare(b.date));
+                    if (sortedInvestments.length === 0) return { monthlyReturns: [], totalPL: 0, totalInvestedCapital: 0, xirr: 0 };
+                    const monthlyReturns = []; let periodCashFlows = [];
+                    const startMonthStr = AppUtils.formatMonthStr(startDate); const endMonthStr = AppUtils.formatMonthStr(endDate);
+                    const relevantResults = sortedInvestments.filter(r => r.date >= startMonthStr && r.date <= endMonthStr);
+                    if (relevantResults.length === 0) return { monthlyReturns: [], totalPL: 0, totalInvestedCapital: 0, xirr: 0 };
+                    const firstMonth = relevantResults[0].date; const lastMonth = relevantResults[relevantResults.length - 1].date;
+                    const prevMonthDate = new Date(firstMonth); prevMonthDate.setMonth(prevMonthDate.getMonth() - 1);
+                    const prevMonthStr = AppUtils.formatMonthStr(prevMonthDate);
+                    let startValue = sortedInvestments.find(r => r.date === prevMonthStr)?.totalValue || 0;
+                    periodCashFlows.push({ amount: -startValue, date: startDate });
+                    for (const result of relevantResults) {
+                        const endValue = result.totalValue;
+                        const cashFlowsInMonth = this.state.transactions.filter(t => t.type === 'investment' && AppUtils.formatMonthStr(new Date(t.date)) === result.date);
+                        const netInvestment = cashFlowsInMonth.reduce((sum, t) => sum + t.amount, 0);
+                        const pl = endValue - startValue - netInvestment;
+                        const returnRate = (startValue + netInvestment) > 0 ? (pl / (startValue + netInvestment)) * 100 : 0;
+                        monthlyReturns.push({ month: result.date, netInvestment, pl, returnRate });
+                        cashFlowsInMonth.forEach(t => periodCashFlows.push({ amount: -t.amount, date: new Date(t.date) }));
+                        startValue = endValue;
+                    }
+                    const endValue = relevantResults[relevantResults.length - 1].totalValue;
+                    periodCashFlows.push({ amount: endValue, date: new Date(lastMonth + "-28") });
+                    const totalInvestedCapital = periodCashFlows.slice(1, -1).reduce((sum, cf) => sum - cf.amount, 0);
+                    const totalPL = periodCashFlows.reduce((sum, cf) => sum + cf.amount, 0);
+                    const xirr = this.calculateXIRR(periodCashFlows);
+                    return { monthlyReturns, totalPL, totalInvestedCapital, xirr };
+                }
+
+                calculateXIRR(cashflows, guess = 0.1) {
+                    if (cashflows.length < 2) return 0;
+                    const maxIterations = 100; const tolerance = 1.0e-7; let rate = guess;
+                    for (let i = 0; i < maxIterations; i++) {
+                        let npv = 0; let derivative = 0;
+                        const firstDate = cashflows[0].date.getTime();
+                        for (const cf of cashflows) {
+                            const days = (cf.date.getTime() - firstDate) / (1000 * 60 * 60 * 24);
+                            npv += cf.amount / Math.pow(1 + rate, days / 365.0);
+                            derivative += (-days / 365.0) * cf.amount / Math.pow(1 + rate, (days / 365.0) + 1);
+                        }
+                        const newRate = rate - npv / derivative;
+                        if (Math.abs(newRate - rate) < tolerance) return newRate;
+                        rate = newRate;
+                    }
+                    return 0;
+                }
+
+                addOrUpdateBudget(e) {
+                    e.preventDefault();
+                    const form = this.ui.elements.budget.form;
+                    const category = form.querySelector('#budget-category-select').value;
+                    const amount = parseFloat(form.querySelector('#budget-amount').value);
+                    const year = this.ui.elements.budget.yearFilter.value;
+                    const month = String(this.ui.elements.budget.monthFilter.value).padStart(2, '0');
+                    const monthKey = `${year}-${month}`;
+                    if (!this.state.budgets[monthKey]) {
+                        this.state.budgets[monthKey] = {};
+                    }
+                    this.state.budgets[monthKey][category] = amount;
+                    this.update();
+                }
+
+                saveGoal(e) {
+                    e.preventDefault();
+                    this.state.goal = {
+                        amount: parseFloat(this.ui.elements.settings.goalAmount.value),
+                        date: this.ui.elements.settings.goalDate.value,
+                        returnRate: parseFloat(this.ui.elements.settings.goalReturnRate.value)
+                    };
+                    this.update();
+                    alert('목표가 저장되었습니다.');
+                }
+
+                toggleTheme(e) {
+                    this.state.settings.theme = e.target.checked ? 'dark' : 'light';
+                    this.ui.applyTheme(this.state.settings.theme);
+                    this.update();
+                }
+            }
+
+            const app = new App();
+            window.app = app; // 전역 접근 가능하도록
+        });
+    </script>
+</body>
+
+</html>
